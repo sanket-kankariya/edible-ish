@@ -116,7 +116,16 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
+    document.documentElement.style.colorScheme = dark ? "dark" : "light";
     localStorage.setItem("rs_dark", String(dark));
+
+    const themeColor = dark ? "#1c1917" : "#ffffff";
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", themeColor);
+    document
+      .querySelector('meta[name="color-scheme"]')
+      ?.setAttribute("content", dark ? "dark" : "light");
   }, [dark]);
 
   const notify = (msg: string) => {
@@ -642,7 +651,7 @@ export default function App() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-stone-900/95 backdrop-blur border-t border-stone-200 dark:border-stone-800 pb-safe"
+        className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 pb-safe"
       >
         <div className="grid grid-cols-5 h-16">
           {navItems.map((item) => {
