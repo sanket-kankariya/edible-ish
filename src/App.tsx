@@ -36,6 +36,7 @@ import { MealPlannerPage } from "./components/MealPlannerPage";
 import { ShoppingListsPage } from "./components/ShoppingListsPage";
 import { ImportExportCookbookPage } from "./components/ImportExportCookbookPage";
 import { SearchByIngredientsPage } from "./components/SearchByIngredientsPage";
+import { InstallGatePage } from "./components/InstallGatePage";
 
 type Tab = "recipes" | "meal-plan" | "shopping" | "fridge" | "import-cookbook";
 
@@ -65,6 +66,14 @@ export default function App() {
   const [timers, setTimers] = useState<ActiveTimer[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
+  const [isStandalone, setIsStandalone] = useState(
+    () =>
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as any).standalone === true
+  );
+  const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth < 768);
+  const bypassGate = new URLSearchParams(window.location.search).get("app") === "1";
 
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -82,11 +91,26 @@ export default function App() {
   useEffect(() => {
     const onOnline = () => setIsOffline(false);
     const onOffline = () => setIsOffline(true);
+    const onResize = () => setIsMobileViewport(window.innerWidth < 768);
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e);
+    };
+    const media = window.matchMedia("(display-mode: standalone)");
+    const onDisplayChange = () =>
+      setIsStandalone(media.matches || (navigator as any).standalone === true);
+
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+    window.addEventListener("resize", onResize);
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    media.addEventListener("change", onDisplayChange);
     return () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      media.removeEventListener("change", onDisplayChange);
     };
   }, []);
 
@@ -178,6 +202,15 @@ export default function App() {
       icon: <BookOpen className="w-4 h-4" />,
     },
   ];
+
+  if (isMobileViewport && !isStandalone && !bypassGate) {
+    return (
+      <InstallGatePage
+        deferredPrompt={deferredInstallPrompt}
+        onClearPrompt={() => setDeferredInstallPrompt(null)}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col pb-24 md:pb-20">
