@@ -23,6 +23,54 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.font-menu-serif {
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+}
+
+.menu-book-stage {
+  perspective: 2200px;
+}
+
+.menu-leaf-3d {
+  transform-style: preserve-3d;
+  transition: transform 620ms cubic-bezier(0.645, 0.045, 0.355, 1);
+  will-change: transform;
+}
+
+.menu-face-front,
+.menu-face-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.menu-face-back {
+  transform: rotateY(180deg);
+}
+
+.menu-mobile-leaf {
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  transition:
+    transform 460ms cubic-bezier(0.45, 0.05, 0.25, 1),
+    opacity 460ms ease;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-leaf-3d,
+  .menu-mobile-leaf {
+    transition: none !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
