@@ -1002,21 +1002,21 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
       ) : (
         <div className="flex-1 min-h-0 flex flex-col">
           {/* Desktop / Tablet Two-Page Menu Folio */}
-          <div className="hidden md:flex md:flex-col flex-1 min-h-0">
-            <div className="relative flex-1 min-h-0 mx-auto w-full max-w-6xl">
+          <div className="hidden md:flex md:flex-col flex-1 min-h-0 overflow-hidden">
+            <div className="relative flex-1 min-h-0 mx-auto w-full max-w-6xl pt-1 pb-2 overflow-hidden">
               {/* Subtle stacked paper edges underneath */}
               <div
                 aria-hidden="true"
-                className="absolute inset-x-3 -bottom-1.5 h-3 rounded-b-2xl bg-stone-200/80 dark:bg-stone-800/80 border border-stone-300/70 dark:border-stone-700/60"
+                className="absolute inset-x-3 bottom-0.5 h-3 rounded-b-2xl bg-stone-200/80 dark:bg-stone-800/80 border border-stone-300/70 dark:border-stone-700/60"
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-x-1.5 -bottom-0.5 h-3 rounded-b-2xl bg-[#F6F4EF] dark:bg-[#1E1A17] border border-stone-300/80 dark:border-stone-700/70"
+                className="absolute inset-x-1.5 bottom-1.5 h-3 rounded-b-2xl bg-[#F6F4EF] dark:bg-[#1E1A17] border border-stone-300/80 dark:border-stone-700/70"
               />
 
               <div
                 ref={desktopStageRef}
-                className="menu-book-stage relative grid grid-cols-2 h-full min-h-[380px] rounded-2xl bg-[#FDFCF9] dark:bg-[#171412] border border-stone-300/90 dark:border-stone-800 shadow-[0_18px_45px_-20px_rgba(28,25,23,0.22)] dark:shadow-[0_22px_50px_-18px_rgba(0,0,0,0.75)]"
+                className="menu-book-stage relative grid grid-cols-2 h-full min-h-[300px] rounded-2xl bg-[#FDFCF9] dark:bg-[#171412] border border-stone-300/90 dark:border-stone-800 shadow-[0_18px_45px_-20px_rgba(28,25,23,0.22)] dark:shadow-[0_22px_50px_-18px_rgba(0,0,0,0.75)]"
               >
                 {/* Inner double-hairline frame (Left Page) */}
                 <div className="relative h-full min-h-0 p-3 sm:p-4 rounded-l-2xl border-r border-stone-200/90 dark:border-stone-800 bg-[#FDFCF9] dark:bg-[#171412]">
@@ -1132,10 +1132,10 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
           </div>
 
           {/* Mobile Single-Page Menu Card (with touch swipe & 3D page flip) */}
-          <div className="md:hidden flex-1 min-h-0 flex flex-col">
+          <div className="md:hidden flex-1 min-h-0 flex flex-col overflow-hidden">
             <div
               ref={mobileStageRef}
-              className="menu-book-stage relative flex-1 min-h-[300px] rounded-2xl bg-[#FDFCF9] dark:bg-[#171412] border border-stone-300/90 dark:border-stone-800 shadow-[0_14px_35px_-16px_rgba(28,25,23,0.22)] dark:shadow-[0_16px_36px_-14px_rgba(0,0,0,0.75)] overflow-hidden p-2.5"
+              className="menu-book-stage relative flex-1 min-h-[240px] rounded-2xl bg-[#FDFCF9] dark:bg-[#171412] border border-stone-300/90 dark:border-stone-800 shadow-[0_14px_35px_-16px_rgba(28,25,23,0.22)] dark:shadow-[0_16px_36px_-14px_rgba(0,0,0,0.75)] overflow-hidden overscroll-contain touch-pan-y p-2.5"
               onTouchStart={(e) => {
                 touchStartX.current = e.touches[0]?.clientX ?? null;
                 touchStartY.current = e.touches[0]?.clientY ?? null;

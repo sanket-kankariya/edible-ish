@@ -220,16 +220,16 @@ export default function App() {
     <div
       className={
         tab === "recipes"
-          ? `h-dvh min-h-[540px] flex flex-col overflow-hidden ${
+          ? `fixed inset-0 flex flex-col overflow-hidden print:static print:h-auto print:overflow-visible ${
               hasCookingBar
                 ? "pb-32 md:pb-16"
                 : "pb-[calc(4rem+env(safe-area-inset-bottom,0px))] md:pb-2"
             }`
-          : "min-h-screen flex flex-col pb-24 md:pb-20"
+          : "min-h-dvh flex flex-col pb-24 md:pb-20"
       }
     >
       {/* Header */}
-      <header className="no-print sticky top-0 z-30 bg-white/90 dark:bg-stone-900/90 backdrop-blur border-b border-stone-200 dark:border-stone-800">
+      <header className="no-print shrink-0 sticky top-0 z-30 bg-white/90 dark:bg-stone-900/90 backdrop-blur border-b border-stone-200 dark:border-stone-800">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
@@ -295,12 +295,12 @@ export default function App() {
       <main
         className={`flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 ${
           tab === "recipes"
-            ? "min-h-0 flex flex-col py-2.5 sm:py-4"
+            ? "min-h-0 flex flex-col overflow-hidden py-2.5 sm:py-4"
             : "py-4 sm:py-6"
         }`}
       >
         {needRefresh && (
-          <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-600 text-white px-4 py-3 shadow-md">
+          <div className="no-print shrink-0 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-600 text-white px-4 py-3 shadow-md">
             <div className="flex items-center gap-2 text-sm font-medium">
               <RefreshCw className="w-4 h-4 shrink-0" />
               <span>
