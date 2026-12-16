@@ -39,7 +39,7 @@ export const LabelsModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4">
+    <div className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4">
       <div className="bg-white dark:bg-stone-900 sm:border border-stone-200 dark:border-stone-800 rounded-none sm:rounded-2xl w-full h-full sm:h-auto max-w-2xl sm:max-h-[88vh] flex flex-col shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200 dark:border-stone-800">
           <h2 className="text-lg font-bold">Manage Labels & Groups</h2>

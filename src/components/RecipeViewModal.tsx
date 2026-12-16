@@ -7,7 +7,6 @@ import {
   Edit,
   ExternalLink,
   FileDown,
-  Inbox,
   Pin,
   Printer,
   ShoppingCart,
@@ -111,12 +110,6 @@ export const RecipeViewModal: React.FC<{
     const updated = await api.updateRecipe(recipe.id, { lastMadeAt: today });
     onUpdated(updated);
     onNotify("Marked as made today!");
-  };
-
-  const handleMoveToMain = async () => {
-    const updated = await api.updateRecipe(recipe.id, { folder: "main" });
-    onUpdated(updated);
-    onNotify("Saved to My Recipes");
   };
 
   const handleClone = async () => {
@@ -234,14 +227,6 @@ export const RecipeViewModal: React.FC<{
           </div>
 
           <div className="flex items-center gap-1.5">
-            {recipe.folder === "inbox" && (
-              <button
-                onClick={handleMoveToMain}
-                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white flex items-center gap-1 cursor-pointer"
-              >
-                <Inbox className="w-3.5 h-3.5" /> Save to Main
-              </button>
-            )}
             <button
               onClick={() => onEdit(recipe)}
               title="Edit"

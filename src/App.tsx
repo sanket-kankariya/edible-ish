@@ -46,7 +46,6 @@ export default function App() {
 
   // Recipe browser filters
   const [search, setSearch] = useState("");
-  const [folder, setFolder] = useState<"main" | "inbox" | "all">("main");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [sort, setSort] = useState<"newest" | "oldest" | "title" | "rating">("newest");
   const [pinnedOnly, setPinnedOnly] = useState(false);
@@ -144,7 +143,7 @@ export default function App() {
   const refreshRecipes = async () => {
     const data = await api.listRecipes({
       search,
-      folder,
+      folder: "all",
       labelIds: selectedLabelIds,
       pinnedOnly,
       sort,
@@ -161,7 +160,7 @@ export default function App() {
       refreshRecipes();
     }, 150);
     return () => clearTimeout(t);
-  }, [search, folder, selectedLabelIds.join(","), pinnedOnly, sort]);
+  }, [search, selectedLabelIds.join(","), pinnedOnly, sort]);
 
   const pinnedRecipes = recipes.filter((r) => r.pinned);
   const hasCookingBar = pinnedRecipes.length > 0 || timers.length > 0;
@@ -332,8 +331,6 @@ export default function App() {
             labelGroups={labelGroups}
             search={search}
             onSearchChange={setSearch}
-            folder={folder}
-            onFolderChange={setFolder}
             sort={sort}
             onSortChange={setSort}
             pinnedOnly={pinnedOnly}
@@ -355,7 +352,6 @@ export default function App() {
               setClippedDraft(null);
               setCreatingRecipe(true);
             }}
-            onOpenLabelsModal={() => setShowLabelsModal(true)}
           />
         )}
 
@@ -402,6 +398,7 @@ export default function App() {
               setEditingRecipe(null);
               setCreatingRecipe(true);
             }}
+            onOpenLabelsModal={() => setShowLabelsModal(true)}
             onNotify={notify}
           />
         )}
@@ -442,6 +439,7 @@ export default function App() {
           recipe={editingRecipe}
           draft={clippedDraft}
           allLabels={labels}
+          onOpenLabelsModal={() => setShowLabelsModal(true)}
           onClose={() => {
             setCreatingRecipe(false);
             setEditingRecipe(null);

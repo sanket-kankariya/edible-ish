@@ -1,16 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Check,
   CheckSquare,
   ChevronLeft,
   ChevronRight,
-  Filter,
   Pin,
   Plus,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Star,
-  Tag,
   Trash2,
   UtensilsCrossed,
   X,
@@ -42,10 +42,28 @@ interface SpreadData {
 
 const COURSE_RANK_GROUPS: Array<{ rank: number; keywords: string[] }> = [
   { rank: 10, keywords: ["breakfast", "brunch", "morning", "eggs", "pancake"] },
-  { rank: 20, keywords: ["starter", "starters", "appetizer", "appetizers", "small plates", "tapas", "snack", "snacks"] },
+  {
+    rank: 20,
+    keywords: [
+      "starter",
+      "starters",
+      "appetizer",
+      "appetizers",
+      "small plates",
+      "tapas",
+      "snack",
+      "snacks",
+    ],
+  },
   { rank: 30, keywords: ["soup", "soups", "salad", "salads"] },
-  { rank: 40, keywords: ["lunch", "sandwich", "sandwiches", "wrap", "wraps", "taco", "tacos", "burger"] },
-  { rank: 50, keywords: ["pasta", "noodle", "noodles", "rice", "risotto", "bowl", "bowls", "pizza"] },
+  {
+    rank: 40,
+    keywords: ["lunch", "sandwich", "sandwiches", "wrap", "wraps", "taco", "tacos", "burger"],
+  },
+  {
+    rank: 50,
+    keywords: ["pasta", "noodle", "noodles", "rice", "risotto", "bowl", "bowls", "pizza"],
+  },
   {
     rank: 60,
     keywords: [
@@ -69,7 +87,10 @@ const COURSE_RANK_GROUPS: Array<{ rank: number; keywords: string[] }> = [
       "roast",
     ],
   },
-  { rank: 70, keywords: ["side", "sides", "bread", "breads", "sauce", "sauces", "dip", "dips", "condiment"] },
+  {
+    rank: 70,
+    keywords: ["side", "sides", "bread", "breads", "sauce", "sauces", "dip", "dips", "condiment"],
+  },
   {
     rank: 80,
     keywords: [
@@ -90,7 +111,18 @@ const COURSE_RANK_GROUPS: Array<{ rank: number; keywords: string[] }> = [
   },
   {
     rank: 90,
-    keywords: ["drink", "drinks", "beverage", "beverages", "cocktail", "cocktails", "mocktail", "smoothie", "coffee", "tea"],
+    keywords: [
+      "drink",
+      "drinks",
+      "beverage",
+      "beverages",
+      "cocktail",
+      "cocktails",
+      "mocktail",
+      "smoothie",
+      "coffee",
+      "tea",
+    ],
   },
 ];
 
@@ -157,7 +189,7 @@ function buildMenuSections(recipes: Recipe[], labelGroups: LabelGroup[]): MenuSe
 function paginateSections(
   sections: MenuSection[],
   pageCapacity = 12.5,
-  crestCost = 3.0,
+  crestCost = 3.5,
   headerCost = 1.65
 ): MenuPageData[] {
   if (sections.length === 0) return [];
@@ -188,7 +220,6 @@ function paginateSections(
     let continued = false;
 
     while (idx < section.recipes.length) {
-      // Avoid orphan header: require header + at least 1 recipe on the current page
       if (used + HEADER_COST + ITEM_COST > PAGE_CAPACITY && currentBlocks.length > 0) {
         pushPage();
       }
@@ -225,10 +256,9 @@ function paginateSections(
   return pages;
 }
 
-function buildDesktopSpreads(sections: MenuSection[], pages: MenuPageData[]): SpreadData[] {
+function buildDesktopSpreads(pages: MenuPageData[]): SpreadData[] {
   if (pages.length === 0) return [];
 
-  // Balance a short single-page menu across both sides of the first spread
   if (pages.length === 1) {
     const blocks = pages[0].blocks;
     if (blocks.length >= 2) {
@@ -249,7 +279,6 @@ function buildDesktopSpreads(sections: MenuSection[], pages: MenuPageData[]): Sp
       ];
     }
 
-    // Single category that fits on one side: refined frontispiece on left, dishes on right
     return [
       {
         left: {
@@ -267,8 +296,6 @@ function buildDesktopSpreads(sections: MenuSection[], pages: MenuPageData[]): Sp
     ];
   }
 
-  // Standard two-page spread pairing; keep single-page chunks balanced
-  void sections;
   const spreads: SpreadData[] = [];
   for (let i = 0; i < pages.length; i += 2) {
     spreads.push({
@@ -304,8 +331,6 @@ interface HotelMenuCardProps {
   labelGroups: LabelGroup[];
   search: string;
   onSearchChange: (v: string) => void;
-  folder: "main" | "inbox" | "all";
-  onFolderChange: (v: "main" | "inbox" | "all") => void;
   sort: "newest" | "oldest" | "title" | "rating";
   onSortChange: (v: "newest" | "oldest" | "title" | "rating") => void;
   pinnedOnly: boolean;
@@ -319,7 +344,6 @@ interface HotelMenuCardProps {
   onBulkDelete: () => void;
   onOpenRecipe: (recipe: Recipe) => void;
   onCreateRecipe: () => void;
-  onOpenLabelsModal: () => void;
 }
 
 export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
@@ -328,8 +352,6 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
   labelGroups,
   search,
   onSearchChange,
-  folder,
-  onFolderChange,
   sort,
   onSortChange,
   pinnedOnly,
@@ -343,9 +365,8 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
   onBulkDelete,
   onOpenRecipe,
   onCreateRecipe,
-  onOpenLabelsModal,
 }) => {
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilterMenu, setShowFilterMenu] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [highlightedCategory, setHighlightedCategory] = useState<string | null>(null);
   const [spreadIndex, setSpreadIndex] = useState(0);
@@ -372,6 +393,7 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
   const touchStartY = useRef<number | null>(null);
   const desktopStageRef = useRef<HTMLDivElement | null>(null);
   const mobileStageRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [stageHeight, setStageHeight] = useState<number>(560);
 
   useEffect(() => {
@@ -408,7 +430,7 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
     );
     return {
       pageCapacity,
-      crestCost: isMobile ? 3.0 : 3.2,
+      crestCost: isMobile ? 3.55 : 3.75,
       headerCost: isMobile ? 1.65 : 1.75,
     };
   }, [stageHeight, isMobile]);
@@ -424,12 +446,8 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
       ),
     [sections, paginationMetrics]
   );
-  const desktopSpreads = useMemo(
-    () => buildDesktopSpreads(sections, mobilePages),
-    [sections, mobilePages]
-  );
+  const desktopSpreads = useMemo(() => buildDesktopSpreads(mobilePages), [mobilePages]);
 
-  // Clamp or reset page indices when recipes or filters change
   useEffect(() => {
     setDesktopFlip(null);
     setMobileFlip(null);
@@ -446,6 +464,15 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
       onClearSelectedIds();
     }
   }, [selectMode]);
+
+  useEffect(() => {
+    if (!showFilterMenu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowFilterMenu(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showFilterMenu]);
 
   const prefersReducedMotion = () =>
     typeof window !== "undefined" &&
@@ -520,7 +547,6 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
     return () => clearTimeout(timer);
   }, [mobileFlip]);
 
-  // Keyboard navigation (Left/Right arrows when not typing)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -533,7 +559,7 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
       ) {
         return;
       }
-      if (document.querySelector('[role="dialog"]')) return;
+      if (showFilterMenu || document.querySelector('[role="dialog"]')) return;
 
       if (e.key === "ArrowRight") {
         if (isMobile) turnMobilePage(mobilePageIndex + 1);
@@ -545,9 +571,19 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isMobile, mobilePageIndex, spreadIndex, desktopSpreads.length, mobilePages.length, desktopFlip, mobileFlip]);
+  }, [
+    isMobile,
+    mobilePageIndex,
+    spreadIndex,
+    desktopSpreads.length,
+    mobilePages.length,
+    desktopFlip,
+    mobileFlip,
+    showFilterMenu,
+  ]);
 
   const jumpToCategory = (category: string) => {
+    setShowFilterMenu(false);
     setHighlightedCategory(category);
     setTimeout(() => {
       setHighlightedCategory((cur) => (cur === category ? null : cur));
@@ -568,10 +604,72 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
     }
   };
 
-  const renderPageContent = (page: MenuPageData | null, side: "left" | "right" | "single") => {
+  const focusSearchOnFirstPage = () => {
+    if (isMobile) {
+      if (mobilePageIndex !== 0) turnMobilePage(0);
+    } else {
+      if (spreadIndex !== 0) turnDesktopSpread(0);
+    }
+    setTimeout(() => searchInputRef.current?.focus(), isMobile ? 250 : 350);
+  };
+
+  const activeFilterCount =
+    selectedLabelIds.length + (pinnedOnly ? 1 : 0) + (sort !== "newest" ? 1 : 0);
+
+  const renderInlineSearchFilter = (withRef = false) => (
+    <div className="mt-2 mx-auto max-w-xs w-full flex items-center rounded-full border border-stone-300/85 dark:border-stone-700/85 bg-white/75 dark:bg-stone-950/60 px-3 py-1 shadow-2xs focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/20 transition">
+      <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+      <input
+        ref={withRef ? searchInputRef : undefined}
+        value={search}
+        onChange={(e) => onSearchChange(e.target.value)}
+        placeholder="Search menu..."
+        aria-label="Search menu"
+        className="w-full min-w-0 bg-transparent px-2 py-0.5 text-xs sm:text-[13px] text-stone-800 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none"
+      />
+      {search && (
+        <button
+          type="button"
+          onClick={() => onSearchChange("")}
+          aria-label="Clear search"
+          className="p-0.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer shrink-0"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      )}
+      <span
+        aria-hidden="true"
+        className="mx-1.5 h-3.5 w-px bg-stone-300/80 dark:bg-stone-700/80 shrink-0"
+      />
+      <button
+        type="button"
+        onClick={() => setShowFilterMenu(true)}
+        aria-label="Filter and sort menu"
+        className={`relative inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-medium cursor-pointer transition shrink-0 ${
+          activeFilterCount > 0 || selectMode
+            ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70"
+            : "text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+        }`}
+      >
+        <SlidersHorizontal className="w-3.5 h-3.5" />
+        <span>Filter</span>
+        {activeFilterCount > 0 && (
+          <span className="inline-flex items-center justify-center min-w-[15px] h-[15px] px-1 rounded-full bg-emerald-600 text-white text-[9px] font-bold">
+            {activeFilterCount}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+
+  const renderPageContent = (
+    page: MenuPageData | null,
+    side: "left" | "right" | "single",
+    isInteractive = true
+  ) => {
     if (!page) {
       return (
-        <div className="h-full flex flex-col items-center justify-center text-center px-6 py-10 select-none">
+        <div className="h-full flex-1 flex flex-col items-center justify-center text-center px-6 py-10 select-none">
           <div className="w-10 h-10 rounded-full border border-stone-200 dark:border-stone-800 flex items-center justify-center text-emerald-700/60 dark:text-emerald-400/60 mb-3">
             <UtensilsCrossed className="w-4 h-4" />
           </div>
@@ -587,7 +685,7 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
 
     if (page.coverOnly) {
       return (
-        <div className="h-full flex flex-col justify-between px-7 py-8 sm:px-9 sm:py-9">
+        <div className="h-full flex-1 flex flex-col justify-between px-7 py-8 sm:px-9 sm:py-9">
           <div />
           <div className="text-center space-y-4 my-auto">
             <div className="inline-flex items-center justify-center w-11 h-11 rounded-full border border-emerald-700/30 dark:border-emerald-400/30 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400">
@@ -609,22 +707,52 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
               <span className="text-emerald-600 dark:text-emerald-400 text-[10px]">◆</span>
               <span className="h-px w-10 bg-stone-300 dark:bg-stone-700" />
             </div>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              {recipes.length} {recipes.length === 1 ? "dish" : "dishes"} on the menu
-            </p>
+            {renderInlineSearchFilter(isInteractive)}
           </div>
-          <div className="text-center text-[11px] font-menu-serif italic text-stone-400 dark:text-stone-500">
+          <div className="text-center text-[11px] font-menu-serif italic text-stone-500 dark:text-stone-400">
             {toRoman(page.pageNumber)}
           </div>
         </div>
       );
     }
 
+    const showCornerQuickTools = !page.showCrest && (side === "single" || side === "left");
+
     return (
-      <div className="h-full flex-1 min-h-0 flex flex-col justify-between px-4 py-4 sm:px-8 sm:py-7 overflow-hidden">
+      <div className="relative h-full flex-1 min-h-0 flex flex-col justify-between px-4 py-4 sm:px-8 sm:py-7 overflow-hidden">
+        {showCornerQuickTools && (
+          <div className="absolute top-3 right-3.5 sm:top-4 sm:right-5 z-10 flex items-center gap-1">
+            <button
+              type="button"
+              onClick={focusSearchOnFirstPage}
+              title="Search menu"
+              aria-label="Search menu"
+              className="p-1.5 rounded-full text-stone-400 hover:text-stone-800 dark:hover:text-stone-100 hover:bg-stone-200/60 dark:hover:bg-stone-800/70 cursor-pointer transition"
+            >
+              <Search className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowFilterMenu(true)}
+              title="Filter and sort menu"
+              aria-label="Filter and sort menu"
+              className={`relative p-1.5 rounded-full cursor-pointer transition ${
+                activeFilterCount > 0 || selectMode
+                  ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70"
+                  : "text-stone-400 hover:text-stone-800 dark:hover:text-stone-100 hover:bg-stone-200/60 dark:hover:bg-stone-800/70"
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              {activeFilterCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-600" />
+              )}
+            </button>
+          </div>
+        )}
+
         <div className="space-y-3.5 sm:space-y-5 overflow-y-auto no-scrollbar pr-0.5">
           {page.showCrest && (
-            <div className="text-center pb-2.5 sm:pb-3 border-b border-stone-200/90 dark:border-stone-800">
+            <div className="text-center pb-3 border-b border-stone-200/90 dark:border-stone-800">
               <div className="flex items-center justify-center gap-2 text-emerald-700 dark:text-emerald-400 mb-1">
                 <span className="h-px w-6 bg-emerald-600/40 dark:bg-emerald-400/40" />
                 <UtensilsCrossed className="w-3.5 h-3.5" />
@@ -633,9 +761,44 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
               <h2 className="font-menu-serif text-xl sm:text-[26px] text-stone-900 dark:text-stone-100 leading-tight">
                 House Menu
               </h2>
-              <p className="font-menu-serif italic text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                {recipes.length} {recipes.length === 1 ? "selection" : "selections"} · Select any dish to view
-              </p>
+              {renderInlineSearchFilter(isInteractive)}
+            </div>
+          )}
+
+          {selectMode && (page.showCrest || side === "single" || side === "left") && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-100/80 dark:bg-stone-800/70 px-3 py-1.5 text-xs">
+              <span className="text-stone-600 dark:text-stone-300 font-medium truncate">
+                {selectedIds.length === 0
+                  ? "Tap dishes to select"
+                  : `${selectedIds.length} selected`}
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {selectedIds.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onClearSelectedIds}
+                      className="px-2 py-0.5 rounded-md border border-stone-300 dark:border-stone-600 cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onBulkDelete}
+                      className="px-2 py-0.5 rounded-md bg-red-600 text-white font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" /> Delete
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectMode(false)}
+                  className="px-2 py-0.5 rounded-md bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-medium cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
             </div>
           )}
 
@@ -649,7 +812,11 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
                     isHighlighted ? "bg-emerald-50/70 dark:bg-emerald-950/30 -mx-2 px-2 py-1" : ""
                   }`}
                 >
-                  <div className="flex items-baseline justify-between border-b border-stone-300/80 dark:border-stone-700/80 pb-1 mb-1.5 sm:mb-2.5">
+                  <div
+                    className={`flex items-baseline justify-between border-b border-stone-300/80 dark:border-stone-700/80 pb-1 mb-1.5 sm:mb-2.5 ${
+                      showCornerQuickTools && bIdx === 0 ? "pr-14" : ""
+                    }`}
+                  >
                     <h3 className="font-menu-serif text-base sm:text-[17px] font-semibold text-emerald-800 dark:text-emerald-300 tracking-tight">
                       {block.category}
                       {block.continued && (
@@ -756,7 +923,6 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
     );
   };
 
-  // Compute visible static & flipping pages for desktop 2-page spread
   const currentSpread = desktopSpreads[spreadIndex] ?? null;
   let desktopLeftStatic: MenuPageData | null = currentSpread?.left ?? null;
   let desktopRightStatic: MenuPageData | null = currentSpread?.right ?? null;
@@ -773,225 +939,63 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
     }
   }
 
-  const activeFilterCount = selectedLabelIds.length + (pinnedOnly ? 1 : 0);
+  const sortOptions: Array<{ id: "newest" | "oldest" | "title" | "rating"; label: string }> = [
+    { id: "newest", label: "Newest" },
+    { id: "oldest", label: "Oldest" },
+    { id: "title", label: "Title (A–Z)" },
+    { id: "rating", label: "Top Rated" },
+  ];
+
+  const hasAnyFilter =
+    Boolean(search) ||
+    pinnedOnly ||
+    selectedLabelIds.length > 0 ||
+    sort !== "newest";
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-2.5 sm:gap-3.5">
-      {/* Minimal Utility Strip */}
-      <div className="shrink-0 bg-white/80 dark:bg-stone-900/80 backdrop-blur rounded-2xl border border-stone-200/90 dark:border-stone-800 px-3 py-2.5 space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[180px]">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
-            <input
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search menu..."
-              className="w-full rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50/70 dark:bg-stone-950 pl-9 pr-8 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => onSearchChange("")}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-2 text-stone-400 hover:text-stone-600 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          <select
-            value={folder}
-            onChange={(e) => onFolderChange(e.target.value as any)}
-            aria-label="Folder"
-            className="rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50/70 dark:bg-stone-950 px-2.5 py-1.5 text-xs sm:text-sm text-stone-700 dark:text-stone-200 cursor-pointer"
-          >
-            <option value="main">My Recipes</option>
-            <option value="inbox">Inbox</option>
-            <option value="all">All Folders</option>
-          </select>
-
-          <select
-            value={sort}
-            onChange={(e) => onSortChange(e.target.value as any)}
-            aria-label="Sort dishes"
-            className="rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50/70 dark:bg-stone-950 px-2.5 py-1.5 text-xs sm:text-sm text-stone-700 dark:text-stone-200 cursor-pointer"
-          >
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-            <option value="title">A–Z</option>
-            <option value="rating">Top Rated</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={onTogglePinnedOnly}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1 cursor-pointer transition ${
-              pinnedOnly
-                ? "bg-amber-100 dark:bg-amber-950/70 border-amber-400 text-amber-900 dark:text-amber-200"
-                : "border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800"
-            }`}
-          >
-            <Pin className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Pinned</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowFilters((v) => !v)}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1 cursor-pointer transition ${
-              showFilters || selectedLabelIds.length > 0
-                ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300"
-                : "border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800"
-            }`}
-          >
-            <Filter className="w-3.5 h-3.5" />
-            <span>Filter</span>
-            {activeFilterCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[10px]">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectMode((v) => !v)}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1 cursor-pointer transition ${
-              selectMode
-                ? "bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100"
-                : "border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800"
-            }`}
-          >
-            <CheckSquare className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{selectMode ? "Done" : "Select"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenLabelsModal}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1 cursor-pointer"
-          >
-            <Tag className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Labels</span>
-          </button>
-        </div>
-
-        {/* Collapsible Label Filter Drawer */}
-        {showFilters && labels.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-stone-200/80 dark:border-stone-800">
-            {labels.map((l) => {
-              const active = selectedLabelIds.includes(l.id);
-              return (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => onToggleLabelId(l.id)}
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-medium border cursor-pointer transition ${
-                    active
-                      ? "bg-emerald-600 text-white border-emerald-600"
-                      : "border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-400 hover:border-emerald-500"
-                  }`}
-                >
-                  {l.title} ({l.recipeCount ?? 0})
-                </button>
-              );
-            })}
-            {selectedLabelIds.length > 0 && (
-              <button
-                type="button"
-                onClick={onClearLabelIds}
-                className="text-xs text-stone-400 hover:text-stone-600 px-2 cursor-pointer"
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Bulk Action Bar */}
-        {selectMode && (
-          <div className="flex items-center justify-between pt-2 border-t border-stone-200/80 dark:border-stone-800 text-xs">
-            <span className="text-stone-600 dark:text-stone-300 font-medium">
-              {selectedIds.length === 0
-                ? "Tap dishes on the menu to select them"
-                : `${selectedIds.length} dish${selectedIds.length === 1 ? "" : "es"} selected`}
-            </span>
-            {selectedIds.length > 0 && (
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={onClearSelectedIds}
-                  className="px-2.5 py-1 rounded-lg border border-stone-300 dark:border-stone-700 cursor-pointer"
-                >
-                  Clear
-                </button>
-                <button
-                  type="button"
-                  onClick={onBulkDelete}
-                  className="px-2.5 py-1 rounded-lg bg-red-600 text-white font-semibold flex items-center gap-1 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" /> Delete Selected
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Category Quick-Jump Bar */}
-      {sections.length > 1 && (
-        <div className="shrink-0 flex items-center gap-1.5 overflow-x-auto pb-0.5 px-1 no-scrollbar">
-          <span className="text-[11px] font-menu-serif italic text-stone-400 dark:text-stone-500 shrink-0 mr-1">
-            Sections:
-          </span>
-          {sections.map((sec) => {
-            const onCurrent = isMobile
-              ? mobilePages[mobilePageIndex]?.blocks.some((b) => b.category === sec.category)
-              : currentSpread?.left.blocks.some((b) => b.category === sec.category) ||
-                currentSpread?.right?.blocks.some((b) => b.category === sec.category);
-
-            return (
-              <button
-                key={sec.category}
-                type="button"
-                onClick={() => jumpToCategory(sec.category)}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-xs transition cursor-pointer ${
-                  onCurrent
-                    ? "bg-emerald-600/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-600/25 dark:border-emerald-400/25"
-                    : "text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800/70"
-                }`}
-              >
-                {sec.category}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Hotel Menu Folio */}
+    <div className="flex-1 min-h-0 flex flex-col">
+      {/* Hotel Menu Folio (Full Screen) */}
       {recipes.length === 0 ? (
         <div className="flex-1 min-h-0 flex items-center justify-center">
-          <div className="relative mx-auto w-full max-w-3xl rounded-2xl bg-[#FDFCF9] dark:bg-[#171412] border border-stone-200 dark:border-stone-800 shadow-lg p-6 sm:p-10">
-            <div className="border border-stone-300/70 dark:border-stone-700/70 rounded-xl py-14 px-6 text-center space-y-4">
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full border border-emerald-700/25 dark:border-emerald-400/25 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 mx-auto">
+          <div className="relative mx-auto w-full max-w-3xl h-full max-h-[600px] rounded-2xl bg-[#FDFCF9] dark:bg-[#171412] border border-stone-200 dark:border-stone-800 shadow-lg p-4 sm:p-8 flex flex-col">
+            <div className="flex-1 border border-stone-300/70 dark:border-stone-700/70 rounded-xl py-10 px-6 flex flex-col items-center justify-center text-center space-y-5">
+              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full border border-emerald-700/25 dark:border-emerald-400/25 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400">
                 <UtensilsCrossed className="w-5 h-5" />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 w-full max-w-xs">
                 <h2 className="font-menu-serif text-2xl text-stone-900 dark:text-stone-100">
-                  The Menu Awaits
+                  House Menu
                 </h2>
-                <p className="text-sm text-stone-500 dark:text-stone-400 max-w-md mx-auto">
-                  No dishes match your current selection. Clear your filters or compose a new recipe to feature it on your house menu.
-                </p>
+                {renderInlineSearchFilter(true)}
               </div>
-              <button
-                type="button"
-                onClick={onCreateRecipe}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer transition"
-              >
-                <Plus className="w-4 h-4" /> Add Dish to Menu
-              </button>
+              <p className="text-sm text-stone-500 dark:text-stone-400 max-w-md">
+                {hasAnyFilter
+                  ? "No dishes match your current search or filter."
+                  : "Your menu is empty. Compose a dish to feature it here."}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {hasAnyFilter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSearchChange("");
+                      if (pinnedOnly) onTogglePinnedOnly();
+                      onClearLabelIds();
+                      onSortChange("newest");
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 text-sm font-medium cursor-pointer transition hover:bg-stone-100 dark:hover:bg-stone-800"
+                  >
+                    Clear Search & Filters
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onCreateRecipe}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer transition"
+                >
+                  <Plus className="w-4 h-4" /> Add Dish to Menu
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1016,15 +1020,15 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
               >
                 {/* Inner double-hairline frame (Left Page) */}
                 <div className="relative h-full min-h-0 p-3 sm:p-4 rounded-l-2xl border-r border-stone-200/90 dark:border-stone-800 bg-[#FDFCF9] dark:bg-[#171412]">
-                  <div className="h-full min-h-0 rounded-xl border border-stone-300/75 dark:border-stone-700/70 ring-1 ring-inset ring-emerald-700/10 dark:ring-emerald-400/10 bg-[#FDFCF9] dark:bg-[#171412] overflow-hidden">
-                    {renderPageContent(desktopLeftStatic, "left")}
+                  <div className="h-full min-h-0 flex flex-col rounded-xl border border-stone-300/75 dark:border-stone-700/70 ring-1 ring-inset ring-emerald-700/10 dark:ring-emerald-400/10 bg-[#FDFCF9] dark:bg-[#171412] overflow-hidden">
+                    {renderPageContent(desktopLeftStatic, "left", true)}
                   </div>
                 </div>
 
                 {/* Inner double-hairline frame (Right Page) */}
                 <div className="relative h-full min-h-0 p-3 sm:p-4 rounded-r-2xl bg-[#FDFCF9] dark:bg-[#171412]">
-                  <div className="h-full min-h-0 rounded-xl border border-stone-300/75 dark:border-stone-700/70 ring-1 ring-inset ring-emerald-700/10 dark:ring-emerald-400/10 bg-[#FDFCF9] dark:bg-[#171412] overflow-hidden">
-                    {renderPageContent(desktopRightStatic, "right")}
+                  <div className="h-full min-h-0 flex flex-col rounded-xl border border-stone-300/75 dark:border-stone-700/70 ring-1 ring-inset ring-emerald-700/10 dark:ring-emerald-400/10 bg-[#FDFCF9] dark:bg-[#171412] overflow-hidden">
+                    {renderPageContent(desktopRightStatic, "right", true)}
                   </div>
                 </div>
 
@@ -1061,12 +1065,13 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
                         desktopFlip.direction === "next" ? "rounded-r-2xl" : "rounded-l-2xl"
                       }`}
                     >
-                      <div className="h-full rounded-xl border border-stone-300/75 dark:border-stone-700/70 ring-1 ring-inset ring-emerald-700/10 dark:ring-emerald-400/10 bg-[#FDFCF9] dark:bg-[#171412] overflow-hidden">
+                      <div className="h-full flex flex-col rounded-xl border border-stone-300/75 dark:border-stone-700/70 ring-1 ring-inset ring-emerald-700/10 dark:ring-emerald-400/10 bg-[#FDFCF9] dark:bg-[#171412] overflow-hidden">
                         {renderPageContent(
                           desktopFlip.direction === "next"
                             ? desktopSpreads[desktopFlip.from]?.right ?? null
                             : desktopSpreads[desktopFlip.from]?.left ?? null,
-                          desktopFlip.direction === "next" ? "right" : "left"
+                          desktopFlip.direction === "next" ? "right" : "left",
+                          false
                         )}
                       </div>
                       <div
@@ -1082,12 +1087,13 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
                         desktopFlip.direction === "next" ? "rounded-l-2xl" : "rounded-r-2xl"
                       }`}
                     >
-                      <div className="h-full rounded-xl border border-stone-300/75 dark:border-stone-700/70 ring-1 ring-inset ring-emerald-700/10 dark:ring-emerald-400/10 bg-[#FDFCF9] dark:bg-[#171412] overflow-hidden">
+                      <div className="h-full flex flex-col rounded-xl border border-stone-300/75 dark:border-stone-700/70 ring-1 ring-inset ring-emerald-700/10 dark:ring-emerald-400/10 bg-[#FDFCF9] dark:bg-[#171412] overflow-hidden">
                         {renderPageContent(
                           desktopFlip.direction === "next"
                             ? desktopSpreads[desktopFlip.to]?.left ?? null
                             : desktopSpreads[desktopFlip.to]?.right ?? null,
-                          desktopFlip.direction === "next" ? "left" : "right"
+                          desktopFlip.direction === "next" ? "left" : "right",
+                          false
                         )}
                       </div>
                     </div>
@@ -1160,7 +1166,8 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
                         ? mobilePages[mobileFlip.to] ?? null
                         : mobilePages[mobileFlip.from] ?? null
                       : mobilePages[mobilePageIndex] ?? null,
-                    "single"
+                    "single",
+                    true
                   )}
                 </div>
               </div>
@@ -1168,7 +1175,7 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
               {/* Mobile 3D Flipping Sheet */}
               {mobileFlip && (
                 <div
-                  className="menu-mobile-leaf pointer-events-none absolute inset-2.5 rounded-xl border border-stone-300/75 dark:border-stone-700/70 ring-1 ring-inset ring-emerald-700/10 dark:ring-emerald-400/10 bg-[#FDFCF9] dark:bg-[#171412] shadow-2xl z-20 overflow-hidden"
+                  className="menu-mobile-leaf pointer-events-none absolute inset-2.5 flex flex-col rounded-xl border border-stone-300/75 dark:border-stone-700/70 ring-1 ring-inset ring-emerald-700/10 dark:ring-emerald-400/10 bg-[#FDFCF9] dark:bg-[#171412] shadow-2xl z-20 overflow-hidden"
                   style={
                     mobileFlip.direction === "next"
                       ? {
@@ -1191,7 +1198,8 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
                     mobileFlip.direction === "next"
                       ? mobilePages[mobileFlip.from] ?? null
                       : mobilePages[mobileFlip.to] ?? null,
-                    "single"
+                    "single",
+                    false
                   )}
                 </div>
               )}
@@ -1219,6 +1227,192 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs font-medium text-stone-700 dark:text-stone-200 disabled:opacity-40 cursor-pointer"
               >
                 Next <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Menu Card Filter, Sort & Section Menu Modal */}
+      {showFilterMenu && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter and sort menu"
+          onClick={() => setShowFilterMenu(false)}
+          className="fixed inset-0 z-50 bg-stone-950/35 dark:bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-[#FDFCF9] dark:bg-[#171412] border border-stone-300 dark:border-stone-700 shadow-2xl overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-stone-200 dark:border-stone-800">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <h3 className="font-menu-serif text-lg text-stone-900 dark:text-stone-100">
+                  Menu Filter & Sort
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFilterMenu(false)}
+                aria-label="Close filter menu"
+                className="p-1 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-200/60 dark:hover:bg-stone-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-5 max-h-[75vh] overflow-y-auto">
+              {/* Sort */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  Sort Dishes
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {sortOptions.map((opt) => {
+                    const active = sort === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => onSortChange(opt.id)}
+                        className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium border cursor-pointer transition ${
+                          active
+                            ? "bg-emerald-600 text-white border-emerald-600"
+                            : "border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-emerald-500/60"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {active && <Check className="w-3.5 h-3.5" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Pinned & Selection Mode */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  Options
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={onTogglePinnedOnly}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1.5 cursor-pointer transition ${
+                      pinnedOnly
+                        ? "bg-amber-100 dark:bg-amber-950/70 border-amber-400 text-amber-900 dark:text-amber-200"
+                        : "border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-amber-400"
+                    }`}
+                  >
+                    <Pin className="w-3.5 h-3.5" />
+                    Pinned dishes only
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectMode((v) => !v);
+                      setShowFilterMenu(false);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1.5 cursor-pointer transition ${
+                      selectMode
+                        ? "bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100"
+                        : "border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-stone-400"
+                    }`}
+                  >
+                    <CheckSquare className="w-3.5 h-3.5" />
+                    {selectMode ? "Exit selection mode" : "Select dishes"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Labels */}
+              {labels.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                      Filter by Label
+                    </p>
+                    {selectedLabelIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={onClearLabelIds}
+                        className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                      >
+                        Clear labels
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {labels.map((l) => {
+                      const active = selectedLabelIds.includes(l.id);
+                      return (
+                        <button
+                          key={l.id}
+                          type="button"
+                          onClick={() => onToggleLabelId(l.id)}
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer transition ${
+                            active
+                              ? "bg-emerald-600 text-white border-emerald-600"
+                              : "border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-400 hover:border-emerald-500"
+                          }`}
+                        >
+                          {l.title} ({l.recipeCount ?? 0})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Jump to Section */}
+              {sections.length > 1 && (
+                <div className="space-y-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                    Jump to Section
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {sections.map((sec) => (
+                      <button
+                        key={sec.category}
+                        type="button"
+                        onClick={() => jumpToCategory(sec.category)}
+                        className="px-2.5 py-1 rounded-lg text-xs border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-300 cursor-pointer transition"
+                      >
+                        {sec.category}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between px-5 py-3 border-t border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/40">
+              {activeFilterCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSortChange("newest");
+                    if (pinnedOnly) onTogglePinnedOnly();
+                    onClearLabelIds();
+                  }}
+                  className="text-xs font-medium text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 cursor-pointer"
+                >
+                  Reset all
+                </button>
+              ) : (
+                <span className="text-xs text-stone-400 dark:text-stone-500">
+                  {recipes.length} {recipes.length === 1 ? "dish" : "dishes"} shown
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowFilterMenu(false)}
+                className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Done
               </button>
             </div>
           </div>

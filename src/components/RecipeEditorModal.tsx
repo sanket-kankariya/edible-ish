@@ -7,9 +7,10 @@ export const RecipeEditorModal: React.FC<{
   recipe?: Recipe | null;
   draft?: ClippedRecipeDraft | null;
   allLabels: Label[];
+  onOpenLabelsModal?: () => void;
   onClose: () => void;
   onSaved: (saved: Recipe) => void;
-}> = ({ recipe, draft, allLabels, onClose, onSaved }) => {
+}> = ({ recipe, draft, allLabels, onOpenLabelsModal, onClose, onSaved }) => {
   const [title, setTitle] = useState(recipe?.title ?? draft?.title ?? "");
   const [description, setDescription] = useState(
     recipe?.description ?? draft?.description ?? ""
@@ -20,7 +21,6 @@ export const RecipeEditorModal: React.FC<{
   const [totalTime, setTotalTime] = useState(recipe?.totalTime ?? draft?.totalTime ?? "");
   const [source, setSource] = useState(recipe?.source ?? draft?.source ?? "");
   const [url, setUrl] = useState(recipe?.url ?? draft?.url ?? "");
-  const [folder, setFolder] = useState<"main" | "inbox">(recipe?.folder ?? "main");
   const [rating, setRating] = useState<number | null>(recipe?.rating ?? null);
   const [ingredients, setIngredients] = useState(
     recipe?.ingredients ?? draft?.ingredients ?? ""
@@ -91,7 +91,7 @@ export const RecipeEditorModal: React.FC<{
         totalTime,
         source,
         url,
-        folder,
+        folder: "main",
         rating,
         ingredients,
         instructions,
@@ -232,20 +232,6 @@ export const RecipeEditorModal: React.FC<{
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1">
-                Folder
-              </label>
-              <select
-                value={folder}
-                onChange={(e) => setFolder(e.target.value as "main" | "inbox")}
-                className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
-              >
-                <option value="main">My Recipes (Main)</option>
-                <option value="inbox">Inbox (To Review)</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1">
                 Rating
               </label>
               <div className="flex items-center gap-1 py-1.5">
@@ -302,9 +288,20 @@ export const RecipeEditorModal: React.FC<{
 
           {/* Labels */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">
-              Labels / Tags
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500">
+                Labels / Tags
+              </label>
+              {onOpenLabelsModal && (
+                <button
+                  type="button"
+                  onClick={onOpenLabelsModal}
+                  className="text-xs font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 cursor-pointer"
+                >
+                  Manage labels & groups
+                </button>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5 mb-2">
               {selectedLabels.map((title) => (
                 <span

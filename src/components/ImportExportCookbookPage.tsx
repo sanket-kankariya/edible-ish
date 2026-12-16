@@ -6,6 +6,7 @@ import {
   Globe,
   Link2,
   ShieldCheck,
+  Tag,
   Upload,
 } from "lucide-react";
 import type { ClippedRecipeDraft, Label, Recipe } from "@shared/types";
@@ -26,8 +27,9 @@ export const ImportExportCookbookPage: React.FC<{
   labels: Label[];
   onRecipesImported: () => Promise<void>;
   onEditClippedDraft: (draft: ClippedRecipeDraft) => void;
+  onOpenLabelsModal: () => void;
   onNotify: (msg: string) => void;
-}> = ({ recipes, labels, onRecipesImported, onEditClippedDraft, onNotify }) => {
+}> = ({ recipes, labels, onRecipesImported, onEditClippedDraft, onOpenLabelsModal, onNotify }) => {
   // URL Clipper
   const [clipUrl, setClipUrl] = useState("");
   const [clipping, setClipping] = useState(false);
@@ -264,7 +266,7 @@ export const ImportExportCookbookPage: React.FC<{
         </div>
         <p className="text-xs text-stone-500">
           Generated 100% offline in your browser with a cover page and table of contents. Filter
-          by labels or include all {recipes.filter((r) => r.folder === "main").length} recipes.
+          by labels or include all {recipes.length} recipes.
         </p>
         <form onSubmit={handleGenerateCookbook} className="space-y-3">
           <div>
@@ -421,6 +423,28 @@ export const ImportExportCookbookPage: React.FC<{
             className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-sm font-medium flex items-center gap-2 cursor-pointer"
           >
             <Download className="w-4 h-4 text-emerald-600" /> Export Recipes (.txt)
+          </button>
+        </div>
+      </section>
+
+      {/* Labels & Menu Categories */}
+      <section className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 space-y-3 lg:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 font-bold text-base">
+              <Tag className="w-5 h-5 text-emerald-600" />
+              <h2>Labels & Menu Groups</h2>
+            </div>
+            <p className="text-xs text-stone-500">
+              Organize labels and label groups ({labels.length} label{labels.length === 1 ? "" : "s"}) used to categorize dishes on your home menu.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenLabelsModal}
+            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center gap-2 cursor-pointer"
+          >
+            <Tag className="w-4 h-4" /> Manage Labels & Groups
           </button>
         </div>
       </section>

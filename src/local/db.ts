@@ -851,7 +851,7 @@ export async function searchByIngredients(
   const pantry = pantryItems.map((p) => cleanIngredientName(p).toLowerCase()).filter(Boolean);
   if (pantry.length === 0) return [];
 
-  const allRecipes = await listRecipes({ folder: "main" });
+  const allRecipes = await listRecipes({ folder: "all" });
   const results: IngredientMatchResult[] = [];
 
   for (const recipe of allRecipes) {
