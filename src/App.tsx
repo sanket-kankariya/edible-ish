@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Calendar,
@@ -57,6 +57,7 @@ export default function App() {
   const [creatingRecipe, setCreatingRecipe] = useState(false);
   const [clippedDraft, setClippedDraft] = useState<ClippedRecipeDraft | null>(null);
   const [showLabelsModal, setShowLabelsModal] = useState(false);
+  const [showFilterMenu, setShowFilterMenu] = useState(false);
   const [timers, setTimers] = useState<ActiveTimer[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
@@ -164,6 +165,95 @@ export default function App() {
 
   const pinnedRecipes = recipes.filter((r) => r.pinned);
   const hasCookingBar = pinnedRecipes.length > 0 || timers.length > 0;
+
+  // Browser / Android hardware Back button support for modals, filter dialog, and tabs
+  const hasPrimaryOverlay = Boolean(viewingRecipe || creatingRecipe || showFilterMenu);
+  const desiredHistoryDepth =
+    (tab !== "recipes" ? 1 : 0) +
+    (hasPrimaryOverlay ? 1 : 0) +
+    (showLabelsModal ? 1 : 0);
+
+  const historyDepthRef = useRef(0);
+  const pendingBackRef = useRef(0);
+  const navStateRef = useRef({
+    tab,
+    showFilterMenu,
+    viewingRecipe,
+    creatingRecipe,
+    showLabelsModal,
+  });
+  navStateRef.current = {
+    tab,
+    showFilterMenu,
+    viewingRecipe,
+    creatingRecipe,
+    showLabelsModal,
+  };
+
+  useEffect(() => {
+    if (desiredHistoryDepth > historyDepthRef.current) {
+      while (historyDepthRef.current < desiredHistoryDepth) {
+        historyDepthRef.current += 1;
+        window.history.pushState({ edibleDepth: historyDepthRef.current }, "");
+      }
+    } else if (desiredHistoryDepth < historyDepthRef.current) {
+      const diff = historyDepthRef.current - desiredHistoryDepth;
+      historyDepthRef.current = desiredHistoryDepth;
+      pendingBackRef.current += 1;
+      window.history.go(-diff);
+    }
+  }, [desiredHistoryDepth]);
+
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      if (pendingBackRef.current > 0) {
+        pendingBackRef.current -= 1;
+        return;
+      }
+
+      const targetDepth =
+        typeof e.state?.edibleDepth === "number" ? e.state.edibleDepth : 0;
+      const cur = navStateRef.current;
+      const curDepth =
+        (cur.tab !== "recipes" ? 1 : 0) +
+        (cur.viewingRecipe || cur.creatingRecipe || cur.showFilterMenu ? 1 : 0) +
+        (cur.showLabelsModal ? 1 : 0);
+
+      historyDepthRef.current = targetDepth;
+
+      let stepsToClose = Math.max(1, curDepth - targetDepth);
+      let labelsOpen = cur.showLabelsModal;
+      let editorOpen = cur.creatingRecipe;
+      let viewOpen = Boolean(cur.viewingRecipe);
+      let filterOpen = cur.showFilterMenu;
+      let activeTab = cur.tab;
+
+      while (stepsToClose > 0) {
+        if (labelsOpen) {
+          labelsOpen = false;
+          setShowLabelsModal(false);
+        } else if (editorOpen) {
+          editorOpen = false;
+          setCreatingRecipe(false);
+          setEditingRecipe(null);
+          setClippedDraft(null);
+        } else if (viewOpen) {
+          viewOpen = false;
+          setViewingRecipe(null);
+        } else if (filterOpen) {
+          filterOpen = false;
+          setShowFilterMenu(false);
+        } else if (activeTab !== "recipes") {
+          activeTab = "recipes";
+          setTab("recipes");
+        }
+        stepsToClose -= 1;
+      }
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   const startTimer = (label: string, seconds: number) => {
     setTimers((prev) => [
@@ -352,6 +442,8 @@ export default function App() {
               setClippedDraft(null);
               setCreatingRecipe(true);
             }}
+            filterMenuOpen={showFilterMenu}
+            onFilterMenuOpenChange={setShowFilterMenu}
           />
         )}
 

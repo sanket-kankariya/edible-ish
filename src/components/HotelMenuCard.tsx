@@ -344,6 +344,8 @@ interface HotelMenuCardProps {
   onBulkDelete: () => void;
   onOpenRecipe: (recipe: Recipe) => void;
   onCreateRecipe: () => void;
+  filterMenuOpen?: boolean;
+  onFilterMenuOpenChange?: (open: boolean) => void;
 }
 
 export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
@@ -365,8 +367,16 @@ export const HotelMenuCard: React.FC<HotelMenuCardProps> = ({
   onBulkDelete,
   onOpenRecipe,
   onCreateRecipe,
+  filterMenuOpen,
+  onFilterMenuOpenChange,
 }) => {
-  const [showFilterMenu, setShowFilterMenu] = useState(false);
+  const [internalShowFilterMenu, setInternalShowFilterMenu] = useState(false);
+  const showFilterMenu =
+    filterMenuOpen !== undefined ? filterMenuOpen : internalShowFilterMenu;
+  const setShowFilterMenu = (open: boolean) => {
+    if (onFilterMenuOpenChange) onFilterMenuOpenChange(open);
+    else setInternalShowFilterMenu(open);
+  };
   const [selectMode, setSelectMode] = useState(false);
   const [highlightedCategory, setHighlightedCategory] = useState<string | null>(null);
   const [spreadIndex, setSpreadIndex] = useState(0);

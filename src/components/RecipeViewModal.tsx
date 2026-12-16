@@ -3,6 +3,7 @@ import {
   CalendarPlus,
   Check,
   ChefHat,
+  ChevronDown,
   Copy,
   Edit,
   ExternalLink,
@@ -58,6 +59,7 @@ export const RecipeViewModal: React.FC<{
   const [unitSystem, setUnitSystem] = useState<UnitSystem>("original");
   const [preferFractions, setPreferFractions] = useState(true);
   const [stacked, setStacked] = useState(false);
+  const [showScaleUnits, setShowScaleUnits] = useState(false);
   const [cookMode, setCookMode] = useState(false);
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const [checkedIngs, setCheckedIngs] = useState<Record<string, boolean>>({});
@@ -205,100 +207,38 @@ export const RecipeViewModal: React.FC<{
             : "w-full h-full sm:h-auto max-w-5xl sm:max-h-[93vh] rounded-none sm:rounded-2xl sm:border border-stone-200 dark:border-stone-800 shadow-2xl"
         }`}
       >
-        {/* Top Toolbar */}
-        <div className="no-print flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-3 border-b border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => setCookMode(!cookMode)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-                cookMode
-                  ? "bg-emerald-600 text-white"
-                  : "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
-              }`}
-            >
-              <ChefHat className="w-4 h-4" />
-              {cookMode ? `Exit Cook Mode${wakeLockActive ? " (Screen On)" : ""}` : "Cook Mode"}
-            </button>
-
-            <button
-              onClick={handleTogglePin}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1 border cursor-pointer ${
-                recipe.pinned
-                  ? "bg-amber-50 dark:bg-amber-950/60 border-amber-300 text-amber-800 dark:text-amber-300"
-                  : "border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800"
-              }`}
-            >
-              <Pin className="w-3.5 h-3.5" /> {recipe.pinned ? "Pinned" : "Pin"}
-            </button>
-
-            <button
-              onClick={() => setShowShoppingModal(true)}
-              className="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1 cursor-pointer"
-            >
-              <ShoppingCart className="w-3.5 h-3.5" /> Shopping List
-            </button>
-
-            <button
-              onClick={() => setShowMealModal(true)}
-              className="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1 cursor-pointer"
-            >
-              <CalendarPlus className="w-3.5 h-3.5" /> Meal Plan
-            </button>
-
-            <button
-              onClick={handleExportPdf}
-              className="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1 cursor-pointer"
-            >
-              <FileDown className="w-3.5 h-3.5" /> PDF
-            </button>
-
-            <button
-              onClick={() => window.print()}
-              className="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1 cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5" /> Print
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => onEdit(recipe)}
-              title="Edit"
-              className="p-2 rounded-xl hover:bg-stone-200 dark:hover:bg-stone-800 cursor-pointer"
-            >
-              <Edit className="w-4 h-4" />
-            </button>
-            <button
-              onClick={handleClone}
-              title="Duplicate recipe"
-              className="p-2 rounded-xl hover:bg-stone-200 dark:hover:bg-stone-800 cursor-pointer"
-            >
-              <Copy className="w-4 h-4" />
-            </button>
-            <button
-              onClick={handleDelete}
-              title="Delete recipe"
-              className="p-2 rounded-xl hover:bg-red-100 dark:hover:bg-red-950 text-red-600 cursor-pointer"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-            <button
-              onClick={onClose}
-              title="Close"
-              className="p-2 rounded-xl hover:bg-stone-200 dark:hover:bg-stone-800 cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
         {/* Scrollable Content */}
         <div className={`overflow-y-auto p-4 sm:p-6 pb-28 ${cookMode ? "max-w-5xl mx-auto w-full text-lg" : ""}`}>
           {/* Recipe Details */}
           <section className="mb-6 rounded-2xl border border-stone-200/90 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-950/40 p-4 sm:p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-3">
-              Recipe Details
-            </p>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                Recipe Details
+              </p>
+              <div className="no-print flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCookMode(!cookMode)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${
+                    cookMode
+                      ? "bg-emerald-600 text-white"
+                      : "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60"
+                  }`}
+                >
+                  <ChefHat className="w-3.5 h-3.5" />
+                  {cookMode ? `Exit Cook Mode${wakeLockActive ? " (Screen On)" : ""}` : "Cook Mode"}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  title="Close"
+                  aria-label="Close recipe"
+                  className="p-1.5 rounded-xl border border-stone-200 dark:border-stone-700 text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
             <div className="flex flex-col md:flex-row gap-6">
               {recipe.images.length > 0 && (
                 <div className="md:w-72 shrink-0 space-y-2">
@@ -400,69 +340,99 @@ export const RecipeViewModal: React.FC<{
             </div>
           </section>
 
-          {/* Scaling & Unit Controls */}
-          <div className="no-print flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-stone-100 dark:bg-stone-800/70 mb-6 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-stone-600 dark:text-stone-300">Scale:</span>
-              {[0.5, 1, 1.5, 2, 3].map((val) => (
-                <button
-                  key={val}
-                  onClick={() => setScale(val)}
-                  className={`px-2.5 py-1 rounded-lg font-medium cursor-pointer ${
-                    scale === val
-                      ? "bg-emerald-600 text-white"
-                      : "bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700"
-                  }`}
-                >
-                  {val}x
-                </button>
-              ))}
-              <input
-                type="number"
-                min="0.1"
-                step="0.25"
-                value={scale}
-                onChange={(e) => setScale(Math.max(0.1, Number(e.target.value) || 1))}
-                className="w-16 px-2 py-1 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-center"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-stone-600 dark:text-stone-300">Units:</span>
-              {(["original", "imperial", "metric"] as UnitSystem[]).map((sys) => (
-                <button
-                  key={sys}
-                  onClick={() => setUnitSystem(sys)}
-                  className={`px-2.5 py-1 rounded-lg capitalize font-medium cursor-pointer ${
-                    unitSystem === sys
-                      ? "bg-emerald-600 text-white"
-                      : "bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700"
-                  }`}
-                >
-                  {sys}
-                </button>
-              ))}
-              <button
-                onClick={() => setPreferFractions(!preferFractions)}
-                className="px-2.5 py-1 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 cursor-pointer"
-              >
-                {preferFractions ? "Fractions" : "Decimals"}
-              </button>
-              <button
-                onClick={() => setStacked(!stacked)}
-                className="hidden md:inline-flex px-2.5 py-1 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 cursor-pointer"
-              >
-                {stacked ? "Stacked" : "Side-by-Side"}
-              </button>
-            </div>
-          </div>
-
           {/* Ingredients & Instructions */}
           <div className={`grid gap-8 ${stacked ? "grid-cols-1" : "grid-cols-1 md:grid-cols-12"}`}>
             <div className={stacked ? "" : "md:col-span-5"}>
-              <h2 className="text-lg font-bold text-emerald-700 dark:text-emerald-400 mb-3">
-                Ingredients
-              </h2>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h2 className="text-lg font-bold text-emerald-700 dark:text-emerald-400">
+                  Ingredients
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowScaleUnits((v) => !v)}
+                  aria-expanded={showScaleUnits}
+                  title="Tap to change scale and units"
+                  className="no-print inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/80 hover:border-emerald-500 text-xs font-medium text-stone-700 dark:text-stone-200 cursor-pointer transition"
+                >
+                  <span className="tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
+                    {scale}x
+                  </span>
+                  <span className="text-stone-300 dark:text-stone-600">·</span>
+                  <span className="capitalize">{unitSystem}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-stone-400 transition-transform ${
+                      showScaleUnits ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {showScaleUnits && (
+                <div className="no-print mb-4 p-3 rounded-xl bg-stone-100/90 dark:bg-stone-800/70 border border-stone-200 dark:border-stone-700 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-stone-600 dark:text-stone-300 mr-1">
+                      Scale:
+                    </span>
+                    {[0.5, 1, 1.5, 2, 3].map((val) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setScale(val)}
+                        className={`px-2 py-1 rounded-lg font-medium cursor-pointer ${
+                          scale === val
+                            ? "bg-emerald-600 text-white"
+                            : "bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700"
+                        }`}
+                      >
+                        {val}x
+                      </button>
+                    ))}
+                    <input
+                      type="number"
+                      min="0.1"
+                      step="0.25"
+                      value={scale}
+                      onChange={(e) => setScale(Math.max(0.1, Number(e.target.value) || 1))}
+                      aria-label="Custom scale"
+                      className="w-14 px-1.5 py-1 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-center"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-stone-600 dark:text-stone-300 mr-1">
+                      Units:
+                    </span>
+                    {(["original", "imperial", "metric"] as UnitSystem[]).map((sys) => (
+                      <button
+                        key={sys}
+                        type="button"
+                        onClick={() => setUnitSystem(sys)}
+                        className={`px-2 py-1 rounded-lg capitalize font-medium cursor-pointer ${
+                          unitSystem === sys
+                            ? "bg-emerald-600 text-white"
+                            : "bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700"
+                        }`}
+                      >
+                        {sys}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setPreferFractions(!preferFractions)}
+                      className="px-2 py-1 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 cursor-pointer"
+                    >
+                      {preferFractions ? "Fractions" : "Decimals"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStacked(!stacked)}
+                      className="hidden md:inline-flex px-2 py-1 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 cursor-pointer"
+                    >
+                      {stacked ? "Stacked" : "Side-by-Side"}
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="space-y-4">
                 {ingredientGroups.map((group) => (
                   <div
@@ -674,6 +644,81 @@ export const RecipeViewModal: React.FC<{
               )}
             </div>
           )}
+
+          {/* Bottom Recipe Actions */}
+          <div className="no-print mt-8 pt-5 border-t border-stone-200 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleTogglePin}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 border cursor-pointer transition ${
+                  recipe.pinned
+                    ? "bg-amber-50 dark:bg-amber-950/60 border-amber-300 text-amber-800 dark:text-amber-300"
+                    : "border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800"
+                }`}
+              >
+                <Pin className="w-3.5 h-3.5" /> {recipe.pinned ? "Pinned" : "Pin"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowShoppingModal(true)}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 cursor-pointer"
+              >
+                <ShoppingCart className="w-3.5 h-3.5" /> Shopping List
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowMealModal(true)}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 cursor-pointer"
+              >
+                <CalendarPlus className="w-3.5 h-3.5" /> Meal Plan
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportPdf}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 cursor-pointer"
+              >
+                <FileDown className="w-3.5 h-3.5" /> PDF
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" /> Print
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onEdit(recipe)}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Edit className="w-3.5 h-3.5" /> Edit
+              </button>
+
+              <button
+                type="button"
+                onClick={handleClone}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" /> Duplicate
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium border border-red-200 dark:border-red-900/60 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/60 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Delete
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
