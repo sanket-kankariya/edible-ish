@@ -1,6 +1,12 @@
 import React, { useState } from "react";
 import { X, Upload, Plus, Trash2, Star } from "lucide-react";
 import type { ClippedRecipeDraft, Label, Recipe, RecipeInput } from "@shared/types";
+import {
+  INGREDIENT_SECTIONS,
+  INSTRUCTION_SECTIONS,
+  parseStructuredText,
+  serializeStructuredText,
+} from "@shared/recipeSections";
 import { api } from "../api";
 
 export const RecipeEditorModal: React.FC<{
@@ -22,13 +28,30 @@ export const RecipeEditorModal: React.FC<{
   const [source, setSource] = useState(recipe?.source ?? draft?.source ?? "");
   const [url, setUrl] = useState(recipe?.url ?? draft?.url ?? "");
   const [rating, setRating] = useState<number | null>(recipe?.rating ?? null);
-  const [ingredients, setIngredients] = useState(
-    recipe?.ingredients ?? draft?.ingredients ?? ""
+
+  const initialIngs = parseStructuredText(
+    recipe?.ingredients ?? draft?.ingredients ?? "",
+    INGREDIENT_SECTIONS,
+    "Must Have"
   );
-  const [instructions, setInstructions] = useState(
-    recipe?.instructions ?? draft?.instructions ?? ""
+  const initialSteps = parseStructuredText(
+    recipe?.instructions ?? draft?.instructions ?? "",
+    INSTRUCTION_SECTIONS,
+    "Cooking"
   );
+
+  const [ingBuckets, setIngBuckets] = useState<Record<string, string>>(() => ({
+    "Must Have": (initialIngs.buckets["Must Have"] || []).join("\n"),
+    Common: (initialIngs.buckets["Common"] || []).join("\n"),
+    Optional: (initialIngs.buckets["Optional"] || []).join("\n"),
+  }));
+  const [stepBuckets, setStepBuckets] = useState<Record<string, string>>(() => ({
+    "Pre Prep": (initialSteps.buckets["Pre Prep"] || []).join("\n"),
+    Cooking: (initialSteps.buckets["Cooking"] || []).join("\n"),
+    Garnishing: (initialSteps.buckets["Garnishing"] || []).join("\n"),
+  }));
   const [notes, setNotes] = useState(recipe?.notes ?? draft?.notes ?? "");
+  const [nutrition, setNutrition] = useState(recipe?.nutrition ?? draft?.nutrition ?? "");
   const [images, setImages] = useState<string[]>(
     recipe?.images ?? (draft?.imageUrl ? [draft.imageUrl] : [])
   );
@@ -82,6 +105,25 @@ export const RecipeEditorModal: React.FC<{
     try {
       const finalizedImages = [...images];
 
+      const ingredients = serializeStructuredText(
+        {
+          "Must Have": (ingBuckets["Must Have"] || "").split(/\r?\n/),
+          Common: (ingBuckets["Common"] || "").split(/\r?\n/),
+          Optional: (ingBuckets["Optional"] || "").split(/\r?\n/),
+        },
+        INGREDIENT_SECTIONS,
+        initialIngs.extras
+      );
+      const instructions = serializeStructuredText(
+        {
+          "Pre Prep": (stepBuckets["Pre Prep"] || "").split(/\r?\n/),
+          Cooking: (stepBuckets["Cooking"] || "").split(/\r?\n/),
+          Garnishing: (stepBuckets["Garnishing"] || "").split(/\r?\n/),
+        },
+        INSTRUCTION_SECTIONS,
+        initialSteps.extras
+      );
+
       const payload: RecipeInput = {
         title: title.trim(),
         description,
@@ -96,6 +138,7 @@ export const RecipeEditorModal: React.FC<{
         ingredients,
         instructions,
         notes,
+        nutrition,
         images: finalizedImages,
         labelTitles: selectedLabels,
       };
@@ -361,45 +404,90 @@ export const RecipeEditorModal: React.FC<{
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1">
-                Ingredients (one per line; use [Section] for headers)
-              </label>
-              <textarea
-                rows={9}
-                value={ingredients}
-                onChange={(e) => setIngredients(e.target.value)}
-                placeholder={"[Dough]\n2 cups flour\n1 tsp salt\n\n[Sauce]\n1 can crushed tomatoes"}
-                className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                Ingredients (one per line)
+              </p>
+              {INGREDIENT_SECTIONS.map((sec) => (
+                <div key={sec}>
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
+                    {sec}
+                  </label>
+                  <textarea
+                    rows={sec === "Must Have" ? 4 : 3}
+                    value={ingBuckets[sec] || ""}
+                    onChange={(e) =>
+                      setIngBuckets((prev) => ({ ...prev, [sec]: e.target.value }))
+                    }
+                    placeholder={
+                      sec === "Must Have"
+                        ? "8 oz spaghetti\n3 tbsp butter\n4 cloves garlic, minced"
+                        : sec === "Common"
+                        ? "1/2 tsp salt\n2 tbsp olive oil"
+                        : "1/4 tsp red pepper flakes\n2 tbsp fresh parsley"
+                    }
+                    className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              ))}
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1">
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
                 Instructions (one step per line)
-              </label>
-              <textarea
-                rows={9}
-                value={instructions}
-                onChange={(e) => setInstructions(e.target.value)}
-                placeholder={"Preheat oven to 425°F.\nMix dry ingredients...\nBake for 15 minutes."}
-                className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
+              </p>
+              {INSTRUCTION_SECTIONS.map((sec) => (
+                <div key={sec}>
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
+                    {sec}
+                  </label>
+                  <textarea
+                    rows={sec === "Cooking" ? 4 : 3}
+                    value={stepBuckets[sec] || ""}
+                    onChange={(e) =>
+                      setStepBuckets((prev) => ({ ...prev, [sec]: e.target.value }))
+                    }
+                    placeholder={
+                      sec === "Pre Prep"
+                        ? "Mince garlic and chop herbs.\nPreheat oven to 425°F."
+                        : sec === "Cooking"
+                        ? "Boil pasta until al dente.\nSauté garlic in butter for 2 minutes."
+                        : "Top with fresh parsley and serve immediately."
+                    }
+                    className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              ))}
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1">
-              Notes
-            </label>
-            <textarea
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Substitutions, storage tips, or pairing notes..."
-              className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3.5 py-2 text-sm"
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1">
+                Notes
+              </label>
+              <textarea
+                rows={4}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Substitutions, storage tips, or pairing notes..."
+                className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3.5 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1">
+                Nutrition (one per line)
+              </label>
+              <textarea
+                rows={4}
+                value={nutrition}
+                onChange={(e) => setNutrition(e.target.value)}
+                placeholder={"Calories: 420 kcal\nProtein: 18g\nCarbs: 48g\nFat: 16g"}
+                className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3.5 py-2 text-sm font-mono"
+              />
+            </div>
           </div>
 
           <div className="flex justify-end gap-3 pt-2 border-t border-stone-200 dark:border-stone-800">

@@ -31,6 +31,7 @@ export interface Recipe {
   ingredients: string;
   instructions: string;
   notes: string;
+  nutrition?: string;
   images: string[];
   labels: Label[];
   createdAt: string;
@@ -53,6 +54,7 @@ export interface RecipeInput {
   ingredients?: string;
   instructions?: string;
   notes?: string;
+  nutrition?: string;
   images?: string[];
   labelTitles?: string[];
 }
@@ -118,5 +120,6 @@ export interface ClippedRecipeDraft {
   ingredients: string;
   instructions: string;
   notes: string;
+  nutrition?: string;
   imageUrl: string | null;
 }

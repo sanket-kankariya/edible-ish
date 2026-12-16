@@ -1,14 +1,22 @@
 import * as localDb from "./local/db";
 import {
+  classifyDraftOffline,
   exportRecipesAsJsonLd,
   exportRecipesAsText,
   parseJsonImport,
   parsePaprikaArchive,
   parsePlainTextRecipes,
+  recipeInputToDraft,
 } from "./local/importers";
 import { clipRecipeFromUrlClient, parseRecipeFromHtml } from "./local/clipper";
+import {
+  DEFAULT_AI_SETTINGS,
+  draftToRawRecipeText,
+  formatRecipeWithAi,
+  type AiFormatterSettings,
+} from "./local/aiFormatter";
 import { buildCookbookPdfBlob } from "./local/pdf";
-import type { RecipeInput } from "@shared/types";
+import type { ClippedRecipeDraft, RecipeInput } from "@shared/types";
 
 export const api = {
   // Recipes
@@ -119,13 +127,49 @@ export const api = {
   // Settings (stored locally)
   getClipperRelayUrl: () => localDb.getSetting<string>("clipperRelayUrl"),
   setClipperRelayUrl: (url: string) => localDb.setSetting("clipperRelayUrl", url),
+  getAiSettings: async (): Promise<AiFormatterSettings> => {
+    const saved = await localDb.getSetting<Partial<AiFormatterSettings>>("aiSettings");
+    return { ...DEFAULT_AI_SETTINGS, ...(saved || {}) };
+  },
+  setAiSettings: (settings: AiFormatterSettings) => localDb.setSetting("aiSettings", settings),
 
   // Clip / Import / Export / Backup (100% client-side)
-  clipUrl: async (url: string) => {
+  clipUrl: async (url: string): Promise<ClippedRecipeDraft> => {
     const relay = await localDb.getSetting<string>("clipperRelayUrl");
-    return clipRecipeFromUrlClient(url, relay);
+    const rawDraft = await clipRecipeFromUrlClient(url, relay);
+    const ai = await api.getAiSettings();
+    if (ai.apiKey.trim() && ai.autoFormatOnImport) {
+      try {
+        const formatted = await formatRecipeWithAi(draftToRawRecipeText(rawDraft), ai);
+        const parsed = parsePlainTextRecipes(formatted)[0];
+        if (parsed) {
+          const aiDraft = recipeInputToDraft(parsed);
+          return {
+            ...aiDraft,
+            url: aiDraft.url || rawDraft.url,
+            imageUrl: rawDraft.imageUrl,
+          };
+        }
+      } catch {
+        // Fallback silently to offline smart classification
+      }
+    }
+    return classifyDraftOffline(rawDraft);
   },
-  clipHtml: (html: string, url = "") => parseRecipeFromHtml(html, url),
+  clipHtml: (html: string, url = "") => classifyDraftOffline(parseRecipeFromHtml(html, url)),
+
+  formatDraftWithAi: async (rawDraft: ClippedRecipeDraft): Promise<ClippedRecipeDraft> => {
+    const ai = await api.getAiSettings();
+    const formatted = await formatRecipeWithAi(draftToRawRecipeText(rawDraft), ai);
+    const parsed = parsePlainTextRecipes(formatted)[0];
+    if (!parsed) throw new Error("Could not parse AI-formatted recipe.");
+    const aiDraft = recipeInputToDraft(parsed);
+    return {
+      ...aiDraft,
+      url: aiDraft.url || rawDraft.url,
+      imageUrl: rawDraft.imageUrl,
+    };
+  },
 
   importJson: async (content: string) => {
     const parsed = JSON.parse(content);
@@ -138,8 +182,13 @@ export const api = {
     for (const inp of inputs) created.push(await localDb.createRecipe(inp));
     return { imported: created.length, recipes: created };
   },
-  importText: async (content: string) => {
-    const inputs = parsePlainTextRecipes(content);
+  importText: async (content: string, opts?: { useAi?: boolean }) => {
+    let textToParse = content;
+    if (opts?.useAi) {
+      const ai = await api.getAiSettings();
+      textToParse = await formatRecipeWithAi(content, ai);
+    }
+    const inputs = parsePlainTextRecipes(textToParse);
     const created = [];
     for (const inp of inputs) created.push(await localDb.createRecipe(inp));
     return { imported: created.length, recipes: created };
@@ -172,7 +221,7 @@ export const api = {
           (r): r is NonNullable<typeof r> => Boolean(r)
         )
       : await localDb.listRecipes({
-          folder: "main",
+          folder: "all",
           labelIds: body.labelIds?.length ? body.labelIds : undefined,
         });
     if (recipes.length === 0) throw new Error("No matching recipes to export");

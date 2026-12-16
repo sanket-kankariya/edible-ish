@@ -153,6 +153,12 @@ export function buildCookbookPdfBlob(
       writeWrapped("Notes", 12, "bold", [21, 128, 61], 16);
       writeWrapped(recipe.notes, 10, "normal", [68, 64, 60]);
     }
+
+    if ((recipe.nutrition || "").trim()) {
+      y += 10;
+      writeWrapped("Nutrition", 12, "bold", [21, 128, 61], 16);
+      writeWrapped(recipe.nutrition || "", 10, "normal", [68, 64, 60]);
+    }
   });
 
   return doc.output("blob");

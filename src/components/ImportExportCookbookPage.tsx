@@ -1,16 +1,24 @@
 import React, { useEffect, useState } from "react";
 import {
   BookOpen,
+  Copy,
   Download,
   FileText,
   Globe,
   Link2,
   ShieldCheck,
+  Sparkles,
   Tag,
   Upload,
 } from "lucide-react";
 import type { ClippedRecipeDraft, Label, Recipe } from "@shared/types";
 import { api } from "../api";
+import {
+  DEFAULT_AI_SETTINGS,
+  RECIPE_FORMAT_PROMPT,
+  type AiFormatterSettings,
+} from "../local/aiFormatter";
+import { isStandardizedFormatText } from "../local/importers";
 
 function downloadTextFile(filename: string, content: string, mime = "text/plain;charset=utf-8") {
   const blob = new Blob([content], { type: mime });
@@ -41,6 +49,10 @@ export const ImportExportCookbookPage: React.FC<{
   const [textImport, setTextImport] = useState("");
   const [importing, setImporting] = useState(false);
 
+  // Optional AI Formatter Settings
+  const [aiSettings, setAiSettings] = useState<AiFormatterSettings>(DEFAULT_AI_SETTINGS);
+  const [savingAi, setSavingAi] = useState(false);
+
   // Cookbook Generator
   const [bookTitle, setBookTitle] = useState("My Personal Cookbook");
   const [bookSubtitle, setBookSubtitle] = useState("Curated Home Recipes");
@@ -52,6 +64,7 @@ export const ImportExportCookbookPage: React.FC<{
     api.getClipperRelayUrl().then((val) => {
       if (val) setRelayUrl(val);
     });
+    api.getAiSettings().then((s) => setAiSettings(s));
   }, []);
 
   const handleClip = async (e: React.FormEvent) => {
@@ -111,19 +124,55 @@ export const ImportExportCookbookPage: React.FC<{
     }
   };
 
-  const handleTextImport = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const runTextImport = async (useAi: boolean) => {
     if (!textImport.trim()) return;
     setImporting(true);
     try {
-      const res = await api.importText(textImport);
+      const res = await api.importText(textImport, { useAi });
       setTextImport("");
       await onRecipesImported();
-      onNotify(`Imported ${res.imported} recipe(s) from text`);
+      onNotify(
+        useAi
+          ? `Formatted with AI & imported ${res.imported} recipe(s)`
+          : `Imported ${res.imported} recipe(s) from text`
+      );
     } catch (err: any) {
       onNotify(`Text import failed: ${err.message}`);
     } finally {
       setImporting(false);
+    }
+  };
+
+  const handleTextImport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const shouldUseAi =
+      Boolean(aiSettings.apiKey.trim()) &&
+      aiSettings.autoFormatOnImport &&
+      !isStandardizedFormatText(textImport);
+    await runTextImport(shouldUseAi);
+  };
+
+  const handleCopyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(RECIPE_FORMAT_PROMPT);
+      onNotify("Recipe formatting prompt copied!");
+    } catch {
+      onNotify("Could not access clipboard");
+    }
+  };
+
+  const handleSaveAiSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAi(true);
+    try {
+      await api.setAiSettings(aiSettings);
+      onNotify(
+        aiSettings.apiKey.trim()
+          ? "AI formatter settings saved locally"
+          : "AI key cleared (using offline rules)"
+      );
+    } finally {
+      setSavingAi(false);
     }
   };
 
@@ -346,10 +395,10 @@ export const ImportExportCookbookPage: React.FC<{
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-stone-300 dark:border-stone-700 hover:border-emerald-500 text-sm font-medium cursor-pointer text-center">
             <FileText className="w-4 h-4 text-emerald-600 shrink-0" />
-            Import JSON / Backup
+            Import JSON / JSON-LD
             <input
               type="file"
-              accept=".json,application/json"
+              accept=".json,.jsonld,application/json,application/ld+json"
               onChange={handleJsonFile}
               disabled={importing}
               className="hidden"
@@ -369,23 +418,59 @@ export const ImportExportCookbookPage: React.FC<{
           </label>
         </div>
 
-        <form onSubmit={handleTextImport} className="space-y-2">
-          <label className="block text-xs font-semibold text-stone-500">
-            Paste Plain Text / Markdown Recipes (separate multiple with ---)
-          </label>
+        <form onSubmit={handleTextImport} className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="block text-xs font-semibold text-stone-500">
+              Paste Any Recipe or Standardized Text (separate multiple with ---)
+            </label>
+            <button
+              type="button"
+              onClick={handleCopyPrompt}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+            >
+              <Copy className="w-3 h-3" /> Copy AI Prompt
+            </button>
+          </div>
           <textarea
-            rows={5}
+            rows={6}
             value={textImport}
             onChange={(e) => setTextImport(e.target.value)}
-            placeholder={"# Lemon Herb Chicken\n\nIngredients:\n2 chicken breasts\n1 lemon\n\nInstructions:\nSeason chicken.\nBake at 400°F for 22 minutes."}
+            placeholder={
+              "Paste any messy recipe, or standardized format:\n[Recipe Details]\nName: Paneer Butter Masala\nPrep Time: 20 mins\nCooking Time: 25 mins\nServes: 4\n\n[Must Have]\n250 g paneer\n..."
+            }
             className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-xs font-mono"
           />
-          <button
-            disabled={importing || !textImport.trim()}
-            className="px-4 py-2 rounded-xl bg-stone-800 dark:bg-stone-200 text-white dark:text-stone-900 text-xs font-semibold disabled:opacity-40 cursor-pointer"
-          >
-            {importing ? "Importing..." : "Import Pasted Text"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {aiSettings.apiKey.trim() && !isStandardizedFormatText(textImport) ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => runTextImport(true)}
+                  disabled={importing || !textImport.trim()}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {importing ? "Formatting..." : "Format with AI & Import"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runTextImport(false)}
+                  disabled={importing || !textImport.trim()}
+                  className="px-3.5 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-medium hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-40 cursor-pointer"
+                >
+                  Import (Offline Rules)
+                </button>
+              </>
+            ) : (
+              <button
+                type="submit"
+                disabled={importing || !textImport.trim()}
+                className="px-4 py-2 rounded-xl bg-stone-800 dark:bg-stone-200 text-white dark:text-stone-900 text-xs font-semibold disabled:opacity-40 cursor-pointer"
+              >
+                {importing ? "Importing..." : "Import Pasted Text"}
+              </button>
+            )}
+          </div>
         </form>
       </section>
 
@@ -425,6 +510,121 @@ export const ImportExportCookbookPage: React.FC<{
             <Download className="w-4 h-4 text-emerald-600" /> Export Recipes (.txt)
           </button>
         </div>
+      </section>
+
+      {/* Optional AI Recipe Formatter */}
+      <section className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 space-y-3 lg:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 font-bold text-base">
+            <Sparkles className="w-5 h-5 text-emerald-600" />
+            <h2>AI Recipe Formatter (Optional)</h2>
+          </div>
+          <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-medium">
+            {aiSettings.apiKey.trim() ? "Configured" : "Using offline rules"}
+          </span>
+        </div>
+        <p className="text-xs text-stone-500">
+          Add your own free Google Gemini (from Google AI Studio) or OpenAI-compatible API key to automatically rewrite messy recipes and clipped URLs into the structured format (Must Have / Common / Optional, Pre Prep / Cooking / Garnishing, Notes & Nutrition). Your key stays saved only inside your browser.
+        </p>
+
+        <form onSubmit={handleSaveAiSettings} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+          <div>
+            <label className="block text-xs font-semibold text-stone-500 mb-1">Provider</label>
+            <select
+              value={aiSettings.provider}
+              onChange={(e) => {
+                const provider = e.target.value as "gemini" | "openai";
+                setAiSettings((prev) => ({
+                  ...prev,
+                  provider,
+                  model:
+                    provider === "gemini"
+                      ? prev.model === "gpt-4o-mini" || !prev.model
+                        ? "gemini-2.5-flash"
+                        : prev.model
+                      : prev.model === "gemini-2.5-flash" || !prev.model
+                      ? "gpt-4o-mini"
+                      : prev.model,
+                }));
+              }}
+              className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
+            >
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI-Compatible</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-stone-500 mb-1">API Key</label>
+            <input
+              type="password"
+              value={aiSettings.apiKey}
+              onChange={(e) => setAiSettings((prev) => ({ ...prev, apiKey: e.target.value }))}
+              placeholder={aiSettings.provider === "gemini" ? "AIza..." : "sk-..."}
+              className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-stone-500 mb-1">Model</label>
+            <input
+              value={aiSettings.model}
+              onChange={(e) => setAiSettings((prev) => ({ ...prev, model: e.target.value }))}
+              placeholder={aiSettings.provider === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini"}
+              className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
+            />
+          </div>
+
+          {aiSettings.provider === "openai" && (
+            <div>
+              <label className="block text-xs font-semibold text-stone-500 mb-1">Base URL</label>
+              <input
+                value={aiSettings.baseUrl}
+                onChange={(e) => setAiSettings((prev) => ({ ...prev, baseUrl: e.target.value }))}
+                placeholder="https://api.openai.com/v1"
+                className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
+              />
+            </div>
+          )}
+
+          <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-1">
+            <label className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={aiSettings.autoFormatOnImport}
+                onChange={(e) =>
+                  setAiSettings((prev) => ({ ...prev, autoFormatOnImport: e.target.checked }))
+                }
+                className="rounded text-emerald-600"
+              />
+              Auto-format clipped URLs & pasted text when API key is set
+            </label>
+
+            <div className="flex items-center gap-2">
+              {aiSettings.apiKey.trim() && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const cleared = { ...aiSettings, apiKey: "" };
+                    setAiSettings(cleared);
+                    await api.setAiSettings(cleared);
+                    onNotify("Cleared AI API key");
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-medium hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                >
+                  Clear Key
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={savingAi}
+                className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+              >
+                {savingAi ? "Saving..." : "Save AI Settings"}
+              </button>
+            </div>
+          </div>
+        </form>
       </section>
 
       {/* Labels & Menu Categories */}
