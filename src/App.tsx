@@ -25,6 +25,7 @@ import { api } from "./api";
 import { CookingToolbar, type ActiveTimer } from "./components/CookingToolbar";
 import { RecipeViewModal } from "./components/RecipeViewModal";
 import { RecipeEditorModal } from "./components/RecipeEditorModal";
+import { NewRecipeMenuModal } from "./components/NewRecipeMenuModal";
 import { LabelsModal } from "./components/LabelsModal";
 import { MealPlannerPage } from "./components/MealPlannerPage";
 import { ShoppingListsPage } from "./components/ShoppingListsPage";
@@ -55,6 +56,7 @@ export default function App() {
   const [viewingRecipe, setViewingRecipe] = useState<Recipe | null>(null);
   const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
   const [creatingRecipe, setCreatingRecipe] = useState(false);
+  const [showNewRecipeMenu, setShowNewRecipeMenu] = useState(false);
   const [clippedDraft, setClippedDraft] = useState<ClippedRecipeDraft | null>(null);
   const [showLabelsModal, setShowLabelsModal] = useState(false);
   const [showFilterMenu, setShowFilterMenu] = useState(false);
@@ -167,7 +169,9 @@ export default function App() {
   const hasCookingBar = pinnedRecipes.length > 0 || timers.length > 0;
 
   // Browser / Android hardware Back button support for modals, filter dialog, and tabs
-  const hasPrimaryOverlay = Boolean(viewingRecipe || creatingRecipe || showFilterMenu);
+  const hasPrimaryOverlay = Boolean(
+    viewingRecipe || creatingRecipe || showNewRecipeMenu || showFilterMenu
+  );
   const desiredHistoryDepth =
     (tab !== "recipes" ? 1 : 0) +
     (hasPrimaryOverlay ? 1 : 0) +
@@ -178,6 +182,7 @@ export default function App() {
   const navStateRef = useRef({
     tab,
     showFilterMenu,
+    showNewRecipeMenu,
     viewingRecipe,
     creatingRecipe,
     showLabelsModal,
@@ -185,6 +190,7 @@ export default function App() {
   navStateRef.current = {
     tab,
     showFilterMenu,
+    showNewRecipeMenu,
     viewingRecipe,
     creatingRecipe,
     showLabelsModal,
@@ -216,7 +222,7 @@ export default function App() {
       const cur = navStateRef.current;
       const curDepth =
         (cur.tab !== "recipes" ? 1 : 0) +
-        (cur.viewingRecipe || cur.creatingRecipe || cur.showFilterMenu ? 1 : 0) +
+        (cur.viewingRecipe || cur.creatingRecipe || cur.showNewRecipeMenu || cur.showFilterMenu ? 1 : 0) +
         (cur.showLabelsModal ? 1 : 0);
 
       historyDepthRef.current = targetDepth;
@@ -224,6 +230,7 @@ export default function App() {
       let stepsToClose = Math.max(1, curDepth - targetDepth);
       let labelsOpen = cur.showLabelsModal;
       let editorOpen = cur.creatingRecipe;
+      let newMenuOpen = cur.showNewRecipeMenu;
       let viewOpen = Boolean(cur.viewingRecipe);
       let filterOpen = cur.showFilterMenu;
       let activeTab = cur.tab;
@@ -237,6 +244,9 @@ export default function App() {
           setCreatingRecipe(false);
           setEditingRecipe(null);
           setClippedDraft(null);
+        } else if (newMenuOpen) {
+          newMenuOpen = false;
+          setShowNewRecipeMenu(false);
         } else if (viewOpen) {
           viewOpen = false;
           setViewingRecipe(null);
@@ -359,11 +369,7 @@ export default function App() {
               </span>
             )}
             <button
-              onClick={() => {
-                setEditingRecipe(null);
-                setClippedDraft(null);
-                setCreatingRecipe(true);
-              }}
+              onClick={() => setShowNewRecipeMenu(true)}
               className="px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -437,11 +443,7 @@ export default function App() {
             onClearSelectedIds={() => setSelectedIds([])}
             onBulkDelete={handleBulkDelete}
             onOpenRecipe={(r) => setViewingRecipe(r)}
-            onCreateRecipe={() => {
-              setEditingRecipe(null);
-              setClippedDraft(null);
-              setCreatingRecipe(true);
-            }}
+            onCreateRecipe={() => setShowNewRecipeMenu(true)}
             filterMenuOpen={showFilterMenu}
             onFilterMenuOpenChange={setShowFilterMenu}
           />
@@ -522,6 +524,37 @@ export default function App() {
             await Promise.all([refreshRecipes(), refreshMetadata()]);
           }}
           onStartTimer={startTimer}
+          onNotify={notify}
+        />
+      )}
+
+      {showNewRecipeMenu && (
+        <NewRecipeMenuModal
+          onClose={() => setShowNewRecipeMenu(false)}
+          onWriteRecipe={() => {
+            setShowNewRecipeMenu(false);
+            setEditingRecipe(null);
+            setClippedDraft(null);
+            setCreatingRecipe(true);
+          }}
+          onClippedDraft={(draft) => {
+            setShowNewRecipeMenu(false);
+            setEditingRecipe(null);
+            setClippedDraft(draft);
+            setCreatingRecipe(true);
+          }}
+          onImportedRecipes={async (imported, usedAi) => {
+            setShowNewRecipeMenu(false);
+            await Promise.all([refreshRecipes(), refreshMetadata()]);
+            if (imported.length === 1) {
+              setViewingRecipe(imported[0]);
+            }
+            notify(
+              usedAi
+                ? `Formatted with AI & imported ${imported.length} recipe(s)`
+                : `Imported ${imported.length} recipe(s) from text`
+            );
+          }}
           onNotify={notify}
         />
       )}
