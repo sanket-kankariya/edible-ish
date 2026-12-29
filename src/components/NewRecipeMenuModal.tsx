@@ -113,14 +113,14 @@ export const NewRecipeMenuModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-stone-900 sm:border border-stone-200 dark:border-stone-800 rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+        className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl w-full max-w-full sm:max-w-lg max-h-[85dvh] flex flex-col shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-stone-200 dark:border-stone-800">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-stone-200 dark:border-stone-800">
           <div className="flex items-center gap-2 min-w-0">
             {mode !== "menu" && (
               <button
@@ -148,22 +148,22 @@ export const NewRecipeMenuModal: React.FC<{
           </button>
         </div>
 
-        <div className="overflow-y-auto p-4 sm:p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
           {mode === "menu" && (
             <div className="space-y-2.5">
               <button
                 type="button"
                 onClick={onWriteRecipe}
-                className="w-full flex items-center gap-3.5 p-3.5 rounded-xl border border-stone-200 dark:border-stone-800 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 transition text-left cursor-pointer group"
+                className="w-full min-w-0 flex items-center gap-3 p-3 sm:p-3.5 rounded-xl border border-stone-200 dark:border-stone-800 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 transition text-left cursor-pointer group"
               >
                 <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <PenLine className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-sm text-stone-900 dark:text-stone-100">
+                  <div className="font-semibold text-sm text-stone-900 dark:text-stone-100 truncate">
                     Write the recipe
                   </div>
-                  <div className="text-xs text-stone-500 dark:text-stone-400">
+                  <div className="text-xs text-stone-500 dark:text-stone-400 leading-snug">
                     Start from a blank recipe editor
                   </div>
                 </div>
@@ -173,16 +173,16 @@ export const NewRecipeMenuModal: React.FC<{
               <button
                 type="button"
                 onClick={() => setMode("url")}
-                className="w-full flex items-center gap-3.5 p-3.5 rounded-xl border border-stone-200 dark:border-stone-800 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 transition text-left cursor-pointer group"
+                className="w-full min-w-0 flex items-center gap-3 p-3 sm:p-3.5 rounded-xl border border-stone-200 dark:border-stone-800 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 transition text-left cursor-pointer group"
               >
                 <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-400 flex items-center justify-center shrink-0">
                   <Globe className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-sm text-stone-900 dark:text-stone-100">
+                  <div className="font-semibold text-sm text-stone-900 dark:text-stone-100 truncate">
                     Import from YouTube or URL
                   </div>
-                  <div className="text-xs text-stone-500 dark:text-stone-400">
+                  <div className="text-xs text-stone-500 dark:text-stone-400 leading-snug">
                     Paste a YouTube video or recipe webpage link
                   </div>
                 </div>
@@ -192,16 +192,16 @@ export const NewRecipeMenuModal: React.FC<{
               <button
                 type="button"
                 onClick={() => setMode("text")}
-                className="w-full flex items-center gap-3.5 p-3.5 rounded-xl border border-stone-200 dark:border-stone-800 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 transition text-left cursor-pointer group"
+                className="w-full min-w-0 flex items-center gap-3 p-3 sm:p-3.5 rounded-xl border border-stone-200 dark:border-stone-800 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 transition text-left cursor-pointer group"
               >
                 <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
                   <FileText className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-sm text-stone-900 dark:text-stone-100">
+                  <div className="font-semibold text-sm text-stone-900 dark:text-stone-100 truncate">
                     Import from text
                   </div>
-                  <div className="text-xs text-stone-500 dark:text-stone-400">
+                  <div className="text-xs text-stone-500 dark:text-stone-400 leading-snug">
                     Paste any recipe notes or formatted text
                   </div>
                 </div>
@@ -211,28 +211,28 @@ export const NewRecipeMenuModal: React.FC<{
           )}
 
           {mode === "url" && (
-            <div className="space-y-3">
+            <div className="space-y-3 min-w-0">
               <p className="text-xs text-stone-500 dark:text-stone-400">
                 Paste a YouTube or recipe website URL to extract ingredients and steps for review.
               </p>
 
               {clipError && (
-                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 break-words">
                   {clipError}
                 </div>
               )}
 
               <form onSubmit={handleClipSubmit} className="space-y-3">
                 <div className="relative">
-                  <Link2 className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
+                  <Link2 className="w-4 h-4 text-stone-400 absolute left-3 top-3" />
                   <input
                     type="url"
                     required
                     autoFocus
                     value={clipUrl}
                     onChange={(e) => setClipUrl(e.target.value)}
-                    placeholder="https://youtube.com/watch?v=... or https://example.com/recipe"
-                    className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder="https://youtube.com/watch?v=... or recipe URL"
+                    className="w-full min-w-0 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 pl-9 pr-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
                 <button
@@ -261,7 +261,7 @@ export const NewRecipeMenuModal: React.FC<{
                     value={pastedHtml}
                     onChange={(e) => setPastedHtml(e.target.value)}
                     placeholder="Paste page HTML source here..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full min-w-0 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-base sm:text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                   <button
                     type="button"
@@ -277,7 +277,7 @@ export const NewRecipeMenuModal: React.FC<{
           )}
 
           {mode === "text" && (
-            <form onSubmit={handleTextSubmit} className="space-y-3">
+            <form onSubmit={handleTextSubmit} className="space-y-3 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-stone-500 dark:text-stone-400">
                   Paste any recipe text (separate multiple with <code className="font-mono">---</code>).
@@ -292,20 +292,20 @@ export const NewRecipeMenuModal: React.FC<{
               </div>
 
               {textError && (
-                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 break-words">
                   {textError}
                 </div>
               )}
 
               <textarea
-                rows={7}
+                rows={6}
                 autoFocus
                 value={textImport}
                 onChange={(e) => setTextImport(e.target.value)}
                 placeholder={
                   "Paste any messy recipe, or standardized format:\n[Recipe Details]\nName: Paneer Butter Masala\nPrep Time: 20 mins\nCooking Time: 25 mins\nServes: 4\n\n[Must Have]\n250 g paneer\n..."
                 }
-                className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full min-w-0 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-base sm:text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
 
               <div className="flex flex-wrap items-center gap-2">
