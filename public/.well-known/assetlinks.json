@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sanketkankariya.edibleish",
+      "sha256_cert_fingerprints": [
+        "54:20:05:87:CC:69:B3:08:BC:E5:0B:B4:75:A8:3C:4B:50:6D:16:3C:ED:06:04:5B:35:D2:F9:6B:A2:04:0A:93"
+      ]
+    }
+  }
+]
